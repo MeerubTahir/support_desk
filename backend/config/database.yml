@@ -15,6 +15,16 @@ test:
   <<: *default
   database: backend_test
 
+# Railway's Postgres plugin injects a single DATABASE_URL (host/port/user/
+# password/db all encoded in it) rather than discrete DB_* vars. When it's
+# present, use it directly and ignore the discrete-var default entirely —
+# mixing `url:` with conflicting host/port keys is not what we want here.
+# Falls back to the discrete-var style for local `docker compose up`.
 production:
+  <% if ENV["DATABASE_URL"] %>
+  url: <%= ENV["DATABASE_URL"] %>
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  <% else %>
   <<: *default
   database: <%= ENV.fetch("DB_NAME", "backend_production") %>
+  <% end %>

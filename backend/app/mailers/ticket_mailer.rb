@@ -22,7 +22,10 @@ class TicketMailer < ApplicationMailer
   private
 
   def ticket_url
-    "#{ENV.fetch('FRONTEND_ORIGIN', 'http://localhost:5173')}/tickets/#{@ticket.id}"
+    # FRONTEND_ORIGIN may be a comma-separated list (see config/initializers/cors.rb) —
+    # a mailer link needs exactly one, so use the first as the canonical app URL.
+    origin = ENV.fetch("FRONTEND_ORIGIN", "http://localhost:5173").split(",").first.strip
+    "#{origin}/tickets/#{@ticket.id}"
   end
 
   def escape(text)

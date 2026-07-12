@@ -65,6 +65,31 @@ diagnosed and corrected, in the order they were hit:
    Fixed by moving the dev containers to alternate host ports (5433/6380)
    rather than assuming the credentials themselves were wrong.
 
+6. **`letter_opener_web`'s files weren't visible across containers.** After
+   wiring up a "View this notification email" feature, the captured message
+   never showed up at `/letter_opener` — the job (running in the `worker`
+   container) wrote the file to its own local `tmp/letter_opener/`, but the
+   page (served by the separate `web` container) reads from *its* local
+   filesystem, which never saw the write. Fixed with a Docker named volume
+   shared between `web`/`worker`; that then surfaced a follow-on `EACCES`,
+   because Docker seeds a fresh named volume with root ownership by default
+   while the app runs as a non-root user — fixed by pre-creating the
+   directory with correct ownership in the Dockerfile before Compose ever
+   mounts a volume there, so Docker's volume-seeding step copies the right
+   ownership across.
+
+7. **A CORS change quietly broke the mailer's ticket link.** Making
+   `FRONTEND_ORIGIN` accept a comma-separated list (so CORS could allow both
+   the Vite dev server and the Dockerized frontend at once) was a clean fix
+   for CORS — but `TicketMailer` was *also* reading that same env var to
+   build the "View ticket" link in outgoing emails, and naively joining a
+   comma-separated value into a URL produces a broken one
+   (`http://localhost:5173,http://localhost:4173/tickets/14`). Caught before
+   it shipped by re-testing the notification-link feature after the
+   unrelated CORS change, not by assuming an unrelated change couldn't have
+   touched it — fixed by having the mailer take just the first origin in
+   the list as the canonical app URL.
+
 In each case the failure was diagnosed from the actual error/log output
 (container logs, `NetTCPConnection`, gem source) rather than guessed at, and
 the fix addressed the real cause rather than papering over the symptom.

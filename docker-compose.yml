@@ -27,6 +27,7 @@ services:
     command: bash -c "bin/rails db:prepare && bin/rails db:seed"
     environment: &backend_env
       RAILS_ENV: production
+      PORT: "3000"
       DB_HOST: postgres
       DB_PORT: "5432"
       DB_USERNAME: ${DB_USERNAME:-postgres}
@@ -34,7 +35,11 @@ services:
       DB_NAME: ${DB_NAME:-backend_production}
       REDIS_URL: redis://redis:6379/0
       SECRET_KEY_BASE: ${SECRET_KEY_BASE}
-      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:5173}
+      # First entry is what TicketMailer uses to build the "View ticket" link
+      # (see app/mailers/ticket_mailer.rb) — 4173 first since that's the
+      # frontend docker compose actually serves; 5173 (Vite dev server) is
+      # still allowed for CORS if you run the frontend natively instead.
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:4173,http://localhost:5173}
       SIDEKIQ_USER: ${SIDEKIQ_USER:-}
       SIDEKIQ_PASSWORD: ${SIDEKIQ_PASSWORD:-}
     depends_on:
@@ -47,7 +52,7 @@ services:
     build:
       context: ./backend
     ports:
-      - "3000:80"
+      - "3000:3000"
     environment: *backend_env
     volumes:
       # Shared with worker: letter_opener_web writes "sent" mail here, and
@@ -68,6 +73,19 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Browser-side code needs the backend reachable from the host, not
+        # the internal Docker network name — hence localhost:3000, matching
+        # the web service's published port above.
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:3000}
+    ports:
+      - "4173:4173"
+    depends_on:
+      - web
 
 volumes:
   postgres_data:

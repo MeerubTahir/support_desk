@@ -7,20 +7,22 @@ admin frontend, containerized with Docker.
 
 - **Backend**: Rails 8.1 (API-only), PostgreSQL, Sidekiq/Redis, CanCanCan, Ransack, Pagy, RSpec
 - **Frontend**: Vite + React + TypeScript, Ant Design, TanStack Query, React Router
-- **Infra**: Docker Compose (Postgres, Redis, Rails API, Sidekiq worker)
+- **Infra**: Docker Compose (Postgres, Redis, Rails API, Sidekiq worker, frontend); deploys to Railway (see `DEPLOYMENT.md`)
 
 ## Setup
 
-### 1. Backend + supporting services (Docker)
+### Everything via Docker (closest to production)
 
 ```bash
 cp .env.example .env
 docker compose up
 ```
 
-This brings up Postgres, Redis, the Rails API (`web`, on `http://localhost:3000`),
-and the Sidekiq worker. A one-off `migrate` service runs migrations and seeds
-automatically on every `up` (idempotent — safe to re-run).
+Brings up Postgres, Redis, the Rails API (`web`, on `http://localhost:3000`),
+the Sidekiq worker, and the frontend (`http://localhost:4173`, a production
+Vite build served statically) with zero manual steps. A one-off `migrate`
+service runs migrations and seeds automatically on every `up` (idempotent —
+safe to re-run).
 
 **Seed credentials** (also printed by the seed task):
 
@@ -30,10 +32,13 @@ automatically on every `up` (idempotent — safe to re-run).
 | agent | agent1@supportdesk.test        | password123 |
 | agent | agent2@supportdesk.test        | password123 |
 
-Sidekiq's web UI is mounted at `http://localhost:3000/sidekiq` (open by
-default locally; set `SIDEKIQ_USER`/`SIDEKIQ_PASSWORD` in `.env` to protect it).
+Sidekiq's web UI is at `http://localhost:3000/sidekiq`; captured "sent"
+emails (no real SMTP server exists for this app — see Notifications below)
+are browsable at `http://localhost:3000/letter_opener`. Both are open by
+default locally — set `SIDEKIQ_USER`/`SIDEKIQ_PASSWORD` in `.env` to protect
+them (shared basic-auth guard for both routes).
 
-### 2. Frontend (run separately, not containerized)
+### Frontend dev server instead (for HMR while iterating on frontend code)
 
 ```bash
 cd frontend
@@ -42,11 +47,19 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`. The frontend is deliberately **not** included
-in `docker-compose.yml` — Vite's dev-server HMR over a Docker volume mount is
-flaky on Windows, and the assignment explicitly allows serving it separately
-as long as that's documented (§2.4). `DEPLOYMENT.md` covers how it's built
-and served in production.
+Open `http://localhost:5173` — CORS already allows both this and the
+Dockerized frontend's origin out of the box (`FRONTEND_ORIGIN` in `.env` is
+comma-separated). Backend still needs to be running (either via
+`docker compose up`, or natively — see "Fast local iteration" below).
+
+### Fast local iteration (skip rebuilding a Docker image per code change)
+
+```bash
+docker compose up -d postgres redis   # only these two, exposed via docker-compose.override.yml
+cd backend && bin/rails db:prepare && bin/rails server -p 3000   # one terminal
+cd backend && bundle exec sidekiq                                 # another terminal
+cd frontend && npm run dev                                        # another terminal
+```
 
 ### Running tests
 
@@ -78,6 +91,12 @@ the ports in `backend/.env`.
   writes `TicketAuditLog` rows. Similarly, ticket creation/assignment enqueue
   `TicketNotificationJob` (a real Sidekiq/Redis job, never `perform_now`)
   rather than sending mail inline.
+- **Notifications**: no real SMTP server exists for this app by design (see
+  `AI_USAGE.md`/assignment scope) — `TicketMailer` builds an HTML email with
+  a "View ticket" link back to the frontend, and `letter_opener_web`
+  captures it instead of actually sending it, browsable at `/letter_opener`.
+  The job still runs through real Sidekiq/Redis either way; only the last
+  step (actual delivery) is swapped out.
 - **Filtering/sorting/pagination** on `GET /api/v1/tickets` uses Ransack (with
   an explicit `ransackable_attributes` allowlist) and Pagy.
 - **Frontend** uses TanStack Query for all server state — optimistic updates
@@ -98,8 +117,10 @@ the ports in `backend/.env`.
 - Broader RSpec coverage — more edge cases on Ransack filter combinations,
   Pagy boundary conditions, and a request spec directly exercising the
   Sidekiq queue adapter end-to-end rather than the ActiveJob test adapter.
-- A live deployment (see `DEPLOYMENT.md` for the plan) — not attempted here
-  given the one-day window.
+- Actually deploying to Railway — the repo is configured for it
+  (`railway.json` per service, `DATABASE_URL`/`REDIS_URL` support) per
+  `DEPLOYMENT.md`, but the live deploy itself wasn't done given the one-day
+  window.
 - Confirm-before-destructive-transition (e.g. a `Popconfirm` before closing
   or resolving a ticket) — currently every status change is optimistic with
   no confirmation step, which is fast but a little too easy to fat-finger.
