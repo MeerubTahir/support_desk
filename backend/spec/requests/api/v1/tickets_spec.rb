@@ -31,6 +31,25 @@ RSpec.describe "Api::V1::Tickets", type: :request do
       body = JSON.parse(response.body)
       expect(body["tickets"].size).to eq(1)
     end
+
+    it "filters correctly by enum values that aren't the zero index" do
+      # Regression test: Ransack hands enum `_eq` params straight to the DB's
+      # integer-type caster, which does `"high".to_i => 0` instead of mapping
+      # the enum name to its value — a filter on "open"/"low" (both index 0)
+      # would pass even with that bug. Assert on non-zero-index values instead.
+      create(:ticket, subject: "High priority", priority: :high)
+      create(:ticket, subject: "Low priority", priority: :low)
+      create(:ticket, subject: "Closed one", status: :closed)
+      create(:ticket, subject: "Open one", status: :open)
+
+      get "/api/v1/tickets", params: { q: { priority_eq: "high" } }, headers: auth_headers(admin)
+      body = JSON.parse(response.body)
+      expect(body["tickets"].map { |t| t["subject"] }).to eq(["High priority"])
+
+      get "/api/v1/tickets", params: { q: { status_eq: "closed" } }, headers: auth_headers(admin)
+      body = JSON.parse(response.body)
+      expect(body["tickets"].map { |t| t["subject"] }).to eq(["Closed one"])
+    end
   end
 
   describe "GET /api/v1/tickets/:id" do
