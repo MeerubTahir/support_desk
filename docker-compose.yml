@@ -49,6 +49,11 @@ services:
     ports:
       - "3000:80"
     environment: *backend_env
+    volumes:
+      # Shared with worker: letter_opener_web writes "sent" mail here, and
+      # web is what actually serves /letter_opener — without a shared volume
+      # each container only sees its own local tmp/letter_opener writes.
+      - letter_opener:/rails/tmp/letter_opener
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -58,9 +63,12 @@ services:
       context: ./backend
     command: bundle exec sidekiq
     environment: *backend_env
+    volumes:
+      - letter_opener:/rails/tmp/letter_opener
     depends_on:
       migrate:
         condition: service_completed_successfully
 
 volumes:
   postgres_data:
+  letter_opener:

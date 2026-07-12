@@ -1,0 +1,12 @@
+# Local-only dev convenience: exposes Postgres/Redis to the host so a
+# natively-run `bin/rails server`/`bundle exec sidekiq` can reach them
+# without rebuilding a Docker image on every code change. Not needed for
+# the `docker compose up` acceptance-criteria flow (compose auto-loads this
+# file when present; delete it if you don't want the extra host ports).
+services:
+  postgres:
+    ports:
+      - "5433:5432"
+  redis:
+    ports:
+      - "6380:6379"

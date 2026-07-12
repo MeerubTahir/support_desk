@@ -71,6 +71,12 @@ USER 1000:1000
 COPY --chown=rails:rails --from=build "${BUNDLE_PATH}" "${BUNDLE_PATH}"
 COPY --chown=rails:rails --from=build /rails /rails
 
+# Pre-create with rails:rails ownership so that when Compose mounts a fresh
+# named volume here (shared with the worker, for letter_opener_web), Docker
+# seeds the volume from this existing directory's ownership instead of
+# defaulting to root — otherwise the non-root app user gets EACCES on it.
+RUN mkdir -p tmp/letter_opener
+
 # Entrypoint prepares the database.
 ENTRYPOINT ["/rails/bin/docker-entrypoint"]
 
