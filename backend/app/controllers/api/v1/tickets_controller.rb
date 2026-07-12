@@ -3,7 +3,7 @@ module Api
     class TicketsController < BaseController
       def index
         scope = Ticket.accessible_by(current_ability).includes(:assignee)
-        q = scope.ransack(params[:q])
+        q = scope.ransack(ransack_params)
         q.sorts = params[:sort].presence || "created_at desc"
 
         pagy, tickets = pagy(q.result, items: params[:per_page])
@@ -54,6 +54,18 @@ module Api
 
       def find_ticket
         Ticket.find(params[:id])
+      end
+
+      # Ransack hands enum `_eq` params straight to the DB's integer-type
+      # caster, which silently does `"high".to_i => 0` instead of mapping the
+      # enum name to its value (only "open"/"low" — both index 0 — happened
+      # to work by coincidence). Translate enum names to their integers
+      # ourselves before Ransack ever sees them.
+      def ransack_params
+        q = params[:q].present? ? params[:q].to_unsafe_h.dup : {}
+        q["status_eq"] = Ticket.statuses[q["status_eq"]] if q["status_eq"].present?
+        q["priority_eq"] = Ticket.priorities[q["priority_eq"]] if q["priority_eq"].present?
+        q
       end
 
       def ticket_create_params

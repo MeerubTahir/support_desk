@@ -12,6 +12,13 @@ import { NewTicketModal } from "../components/NewTicketModal";
 import { timeAgo, fullDateTime } from "../lib/time";
 import type { Ticket, TicketPriority, TicketStatus } from "../types";
 
+const STATUS_OPTIONS: { value: TicketStatus; label: string }[] = [
+  { value: "open", label: "Open" },
+  { value: "in_progress", label: "In Progress" },
+  { value: "resolved", label: "Resolved" },
+  { value: "closed", label: "Closed" },
+];
+
 const PRIORITY_OPTIONS: { value: TicketPriority; label: string }[] = [
   { value: "low", label: "Low" },
   { value: "medium", label: "Medium" },
@@ -177,6 +184,17 @@ export function TicketListPage() {
             onChange={(e) => handleSearchChange(e.target.value)}
             style={{ width: 260 }}
             allowClear
+          />
+          <Select
+            placeholder="Status"
+            allowClear
+            value={status}
+            onChange={(value) => {
+              setStatus(value);
+              setPage(1);
+            }}
+            options={STATUS_OPTIONS}
+            style={{ width: 160 }}
           />
           <Select
             placeholder="Priority"
