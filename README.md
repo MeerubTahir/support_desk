@@ -26,11 +26,11 @@ safe to re-run).
 
 **Seed credentials** (also printed by the seed task):
 
-| Role  | Email                        | Password      |
-|-------|-------------------------------|---------------|
-| admin | admin@supportdesk.test         | password123 |
-| agent | agent1@supportdesk.test        | password123 |
-| agent | agent2@supportdesk.test        | password123 |
+| Role  | Name           | Email                    | Password    |
+|-------|----------------|--------------------------|-------------|
+| admin | Meerub Tahir   | meerubtahir1@gmail.com   | password123 |
+| agent | Basil Ahtisham | basil1@gmail.com         | password123 |
+| agent | Zohaib Ali     | zohaib1@gmail.com        | password123 |
 
 Sidekiq's web UI is at `http://localhost:3000/sidekiq`; captured "sent"
 emails (no real SMTP server exists for this app — see Notifications below)

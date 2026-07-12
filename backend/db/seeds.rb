@@ -1,19 +1,19 @@
 puts "Seeding users..."
 
-admin = User.find_or_create_by!(email: "admin@supportdesk.test") do |u|
-  u.name = "Priya Sharma"
+admin = User.find_or_create_by!(email: "meerubtahir1@gmail.com") do |u|
+  u.name = "Meerub Tahir"
   u.password = "password123"
   u.role = :admin
 end
 
-agent1 = User.find_or_create_by!(email: "agent1@supportdesk.test") do |u|
-  u.name = "Jordan Lee"
+agent1 = User.find_or_create_by!(email: "basil1@gmail.com") do |u|
+  u.name = "Basil Ahtisham"
   u.password = "password123"
   u.role = :agent
 end
 
-agent2 = User.find_or_create_by!(email: "agent2@supportdesk.test") do |u|
-  u.name = "Sam Rivera"
+agent2 = User.find_or_create_by!(email: "zohaib1@gmail.com") do |u|
+  u.name = "Zohaib Ali"
   u.password = "password123"
   u.role = :agent
 end
@@ -89,7 +89,7 @@ end
 puts <<~CREDS
 
   Seed complete. Log in with:
-    admin: admin@supportdesk.test / password123
-    agent: agent1@supportdesk.test / password123
-    agent: agent2@supportdesk.test / password123
+    admin: meerubtahir1@gmail.com / password123
+    agent: basil1@gmail.com / password123
+    agent: zohaib1@gmail.com / password123
 CREDS
